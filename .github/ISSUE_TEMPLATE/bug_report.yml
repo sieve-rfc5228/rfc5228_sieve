@@ -1,0 +1,31 @@
+name: Bug Report
+description: Report a bug, panic, diagnostic issue, or unexpected behavior in rfc5228_sieve
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Please do **not** report security vulnerabilities here. Use GitHub Private Vulnerability Reporting under the repository's Security tab instead.
+  - type: input
+    id: version
+    attributes:
+      label: Crate Version & Features
+      description: e.g., rfc5228_sieve 0.1.0 with default features or --no-default-features
+      placeholder: "0.1.0 (default features)"
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Minimal Reproduction
+      description: Provide a redacted Sieve script and minimal Rust snippet (never paste real private email headers or credentials).
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected vs. Actual Behavior
+      description: Describe what you expected to happen and what actually occurred.
+    validations:
+      required: true

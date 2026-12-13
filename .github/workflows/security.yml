@@ -1,0 +1,129 @@
+name: Security
+
+on:
+  push:
+    branches: ["main"]
+  pull_request:
+  schedule:
+    - cron: "17 4 * * 1"
+
+permissions: {}
+
+jobs:
+  codeql:
+    name: CodeQL (Rust)
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      security-events: write
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Detect repository visibility
+        id: repo
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT_PRIVATE: ${{ github.event.repository.private }}
+        run: |
+          is_private="${EVENT_PRIVATE}"
+          if [ -z "${is_private}" ]; then
+            is_private=$(gh api "repos/${GITHUB_REPOSITORY}" --jq .private)
+          fi
+          case "${is_private}" in
+            true|false) ;;
+            *)
+              echo "Failed to determine repository visibility: '${is_private}'" >&2
+              exit 1
+              ;;
+          esac
+          echo "is_private=${is_private}" >> "${GITHUB_OUTPUT}"
+      - uses: github/codeql-action/init@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
+        with:
+          languages: rust
+          build-mode: none
+          config-file: ./.github/codeql/codeql-config.yml
+      - uses: github/codeql-action/analyze@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
+        with:
+          output: sarif-results
+          upload: ${{ steps.repo.outputs.is_private == 'false' && 'always' || 'never' }}
+      - name: Check CodeQL SARIF findings
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import glob, json, sys
+
+          files = sorted(glob.glob("sarif-results/*.sarif"))
+          if not files:
+              print("::error::No CodeQL SARIF files found in sarif-results/")
+              sys.exit(1)
+
+          failing = 0
+          total = 0
+          for path in files:
+              with open(path, encoding="utf-8") as fh:
+                  data = json.load(fh)
+              for run in data.get("runs", []):
+                  tool = run.get("tool", {})
+                  rules = {}
+                  for r in tool.get("driver", {}).get("rules", []):
+                      if r.get("id"):
+                          rules[r["id"]] = r.get("defaultConfiguration", {}).get("level", "warning")
+                  for ext in tool.get("extensions", []) or []:
+                      for r in ext.get("rules", []):
+                          if r.get("id"):
+                              rules[r["id"]] = r.get("defaultConfiguration", {}).get("level", "warning")
+                  for res in run.get("results", []):
+                      total += 1
+                      rule_id = res.get("ruleId") or res.get("rule", {}).get("id") or "unknown"
+                      level = res.get("level") or rules.get(rule_id, "warning")
+                      msg = res.get("message", {}).get("text", "")
+                      print(f"[{level}] {rule_id}: {msg}")
+                      if level in ("error", "warning"):
+                          failing += 1
+
+          print(f"CodeQL SARIF summary: {total} total finding(s), {failing} warning/error finding(s) across {len(files)} file(s).")
+          if failing > 0:
+              sys.exit(1)
+          PY
+      - name: Upload CodeQL SARIF artifact
+        if: ${{ always() && steps.repo.outputs.is_private == 'true' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: codeql-rust-sarif
+          path: sarif-results/*.sarif
+          if-no-files-found: error
+          retention-days: 14
+
+  audit:
+    name: RustSec Audit
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: taiki-e/install-action@062d82859d20a0f57c83c675991076a8024f2d02 # v2.91.1
+        with:
+          tool: cargo-audit@0.23.0
+      - name: Audit root and fuzz lockfiles
+        run: |
+          cargo audit --deny warnings --file Cargo.lock
+          cargo audit --deny warnings --file fuzz/Cargo.lock
+
+  secret-scan:
+    name: Secret Scan (gitleaks)
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: gitleaks/gitleaks-action@e0c47f4f8be36e29cdc102c57e68cb5cbf0e8d1e # v3.0.0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

@@ -1,0 +1,27 @@
+name: RFC Conformance Gap
+description: Report a discrepancy against RFC 5228 or a supported companion Sieve RFC
+title: "[RFC]: "
+labels: ["rfc-conformance"]
+body:
+  - type: input
+    id: rfc_ref
+    attributes:
+      label: RFC Number and Section
+      description: Cite the exact IETF RFC and section number (e.g., RFC 5228 Section 2.4.2.4).
+      placeholder: "RFC 5228 §2.4.2.4"
+    validations:
+      required: true
+  - type: textarea
+    id: behavior
+    attributes:
+      label: Expected RFC Behavior vs. Current Behavior
+      description: Describe the normative RFC requirement and how rfc5228_sieve currently behaves.
+    validations:
+      required: true
+  - type: textarea
+    id: script
+    attributes:
+      label: Minimal Sieve Test Case
+      description: Include an original Sieve test script (do not paste third-party test fixtures).
+    validations:
+      required: true

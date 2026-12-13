@@ -1,0 +1,5 @@
+/* comment */
+fileinto text:
+..dot
+.
+;

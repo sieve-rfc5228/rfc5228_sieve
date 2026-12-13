@@ -1,0 +1,58 @@
+[package]
+name = "rfc5228_sieve-fuzz"
+version = "0.0.0"
+edition = "2024"
+license = "Apache-2.0 OR MIT"
+publish = false
+
+[package.metadata]
+cargo-fuzz = true
+
+[workspace]
+
+[dependencies]
+arbitrary = { version = "1", features = ["derive"] }
+libfuzzer-sys = "0.4"
+rfc5228_sieve = { version = "0.1.0", path = ".." }
+
+[[bin]]
+name = "fuzz_lexer"
+path = "fuzz_targets/fuzz_lexer.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "fuzz_parser"
+path = "fuzz_targets/fuzz_parser.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "fuzz_glob"
+path = "fuzz_targets/fuzz_glob.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "fuzz_interp"
+path = "fuzz_targets/fuzz_interp.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "fuzz_ast_structured"
+path = "fuzz_targets/fuzz_ast_structured.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "fuzz_regex"
+path = "fuzz_targets/fuzz_regex.rs"
+test = false
+doc = false
+bench = false

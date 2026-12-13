@@ -1,0 +1,75 @@
+[package]
+name = "rfc5228_sieve"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.85.0"
+license = "Apache-2.0 OR MIT"
+description = "Zero-unsafe RFC 5228 Sieve email filtering parser, AST, compiler, and interpreter"
+repository = "https://github.com/sieve-rfc5228/rfc5228_sieve"
+documentation = "https://docs.rs/rfc5228_sieve"
+readme = "README.md"
+keywords = ["sieve", "rfc5228", "email", "mail", "filter"]
+categories = ["email", "parser-implementations"]
+include = [
+    "src/**",
+    "tests/**",
+    "examples/**",
+    "benches/**",
+    "Cargo.toml",
+    "README.md",
+    "CHANGELOG.md",
+    "CONTRIBUTING.md",
+    "LICENSE-APACHE",
+    "LICENSE-MIT",
+    "SECURITY.md",
+    "docs/**",
+]
+
+[package.metadata.docs.rs]
+all-features = true
+
+[features]
+default = [
+    "ext-copy",
+    "ext-subaddress",
+    "ext-relational",
+    "ext-variables",
+    "ext-ihave",
+    "ext-body",
+    "ext-spam-virus",
+    "ext-date",
+    "ext-regex",
+]
+ext-zero-dep = [
+    "ext-copy",
+    "ext-subaddress",
+    "ext-relational",
+    "ext-variables",
+    "ext-ihave",
+    "ext-body",
+    "ext-spam-virus",
+    "ext-date",
+]
+ext-copy = []
+ext-subaddress = []
+ext-relational = []
+ext-variables = []
+ext-ihave = []
+ext-body = []
+ext-spam-virus = []
+ext-date = []
+ext-regex = ["dep:regex"]
+zeroize = ["dep:zeroize"]
+
+[dependencies]
+regex = { version = "1.11", optional = true }
+zeroize = { version = "1.8", optional = true }
+
+[dev-dependencies]
+criterion = { version = "0.7", default-features = false }
+jiff = { version = "1.1", default-features = false, features = ["std"] }
+proptest = "1.5"
+
+[[bench]]
+name = "eval_bench"
+harness = false
